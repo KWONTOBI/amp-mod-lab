@@ -15,9 +15,9 @@ jobs:
       matrix:
         include:
           - { os: windows-latest, name: Windows }
-          - { os: macos-latest, name: Mac }
+          - { os: macos-26-intel, name: Mac }   # 애플 칩 맥(macos-latest)은 빈 컴퓨터가 모자라 두 번 시작도 못 했다. 인텔 맥에서도 애플 칩용까지 함께 만든다(시험은 인텔용만)
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 90   # 맥은 두 판을 칩 두 종류로 만든다
     permissions:
       contents: write   # 마지막 단계에서 초안 릴리스를 만들 때만 쓴다
     defaults:
