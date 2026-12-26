@@ -17,6 +17,7 @@ jobs:
           - { os: windows-latest, name: Windows }
           - { os: macos-26-intel, name: Mac }   # 애플 칩 맥(macos-latest)은 빈 컴퓨터가 모자라 두 번 시작도 못 했다. 인텔 맥에서도 애플 칩용까지 함께 만든다(시험은 인텔용만)
           - { os: macos-26-intel, name: iOS }   # 아이폰·아이패드. 맥 안의 시뮬레이터에서 시험하고, 기기용은 서명 없이 만들기만 해 본다
+          - { os: xcode-27, name: iOS27 }   # 위와 같은 것을 Xcode 27 로 만들어 iOS 27.2 시뮬레이터에서. 새 아이폰에 넣으려면 이쪽이 되어야 한다. 애플 칩 맥이라 시작이 늦을 수 있다. Xcode 와 시뮬레이터의 판이 같아야 해서 27.2 로 고정한다
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90   # 맥은 두 판을 칩 두 종류로 만든다
     permissions:
@@ -46,14 +47,14 @@ jobs:
         env:
           NAME: ${{ matrix.name }}
         run: |
-          case "$NAME" in Windows) sh app/build_win.sh ;; iOS) sh app/build_ios.sh ;; *) ARCHS="arm64;x86_64" sh app/build_mac.sh ;; esac > "$LOG/build.txt" 2>&1 || { echo "::error::만들기 실패. 기록은 초안 릴리스에 있습니다."; exit 1; }
+          case "$NAME" in Windows) sh app/build_win.sh ;; iOS) sh app/build_ios.sh ;; iOS27) DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer sh app/build_ios.sh ;; *) ARCHS="arm64;x86_64" sh app/build_mac.sh ;; esac > "$LOG/build.txt" 2>&1 || { echo "::error::만들기 실패. 기록은 초안 릴리스에 있습니다."; exit 1; }
       - name: 앱 스스로 시험
         working-directory: src
         env:
           NAME: ${{ matrix.name }}
         run: |
           A="out/AmpModLab_artefacts/Release/Amp Mod Lab"; R=0
-          case "$NAME" in iOS) sh app/check_ios.sh ;; Windows) sh app/check.sh "$A.exe" ;; *) sh app/check.sh "$A.app/Contents/MacOS/Amp Mod Lab" ;; esac > "$LOG/check.txt" 2>&1 || R=1
+          case "$NAME" in iOS) sh app/check_ios.sh ;; iOS27) DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer TEST='iPhone 18 Pro Max' LOOK='iPhone Duo|iPad mini (A20 Pro)' sh app/check_ios.sh ;; Windows) sh app/check.sh "$A.exe" ;; *) sh app/check.sh "$A.app/Contents/MacOS/Amp Mod Lab" ;; esac > "$LOG/check.txt" 2>&1 || R=1
           echo "통과 $(grep -c '^통과' "$LOG/check.txt" || true), 실패 $(grep -c '^실패' "$LOG/check.txt" || true)"; exit $R
       - name: 초안 릴리스에 넣기(주인만 보임)
         if: always() && hashFiles('log/*') != ''
